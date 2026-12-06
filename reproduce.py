@@ -12,6 +12,11 @@ from matplotlib.ticker import ScalarFormatter
 import numpy as np
 import pandas as pd
 from scipy.ndimage import gaussian_filter
+from scipy.stats import spearmanr
+
+from fig3_external import external_performance
+from fig4_improvement import improved_drugs
+from fig5_programs import atlas_programs
 
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -144,6 +149,24 @@ def benchmark(panel):
     return fig, summary
 
 
+def internal_gain():
+    data = pd.read_csv(DATA / "fig2h/drug_gain.csv")
+    fig, axes = plt.subplots(1, len(INTERNAL), figsize=(7.2, 1.9), sharex=True, sharey=True,
+                             layout="constrained")
+    for ax, cell in zip(axes, INTERNAL):
+        rows = data.loc[data["target"].eq(cell)]
+        source = rows["src_r20"]
+        gain = rows["r20"] - source
+        rho = spearmanr(source, gain).statistic
+        ax.axhline(0, color="#8b939b", lw=.6, ls="--")
+        ax.scatter(source, gain, s=2.8, color=CELL_COLORS[cell], alpha=.36, linewidths=0)
+        ax.text(.53, .93, f"ρ = {rho:.2f}", transform=ax.transAxes, va="top")
+        ax.set(title=cell, xlim=(-.53, 1.04), ylim=(-.40, 1.33), xticks=(0, .5, 1),
+               yticks=(0, .5, 1), xlabel=r"Source $r_{20}$")
+    axes[0].set_ylabel(r"GRAFT gain in $r_{20}$")
+    return fig
+
+
 def prism():
     data = pd.read_csv(DATA / "fig3e/prism_pairwise_ap.csv")
     fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.55), layout="constrained")
@@ -239,7 +262,7 @@ def atlas_neighbours():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    panel_names = ("fig2f", "fig3c", "fig3e", "fig4bc", "fig5e")
+    panel_names = ("fig2f", "fig2h", "fig3b", "fig3c", "fig3e", "fig4bc", "fig4e", "fig5e", "fig5f")
     parser.add_argument("--panel", choices=panel_names, action="append",
                         help="Select a panel or repeat to render several. Defaults to all panels.")
     parser.add_argument("--out", type=Path, default=Path("outputs"))
@@ -252,7 +275,15 @@ def main():
         "text.color": "black", "axes.labelcolor": "black",
     })
 
-    plotters = {"fig3e": prism, "fig4bc": anchor_curves, "fig5e": atlas_neighbours}
+    plotters = {
+        "fig2h": internal_gain,
+        "fig3b": lambda: external_performance(DATA / "fig3b"),
+        "fig3e": prism,
+        "fig4bc": anchor_curves,
+        "fig4e": lambda: improved_drugs(DATA),
+        "fig5e": atlas_neighbours,
+        "fig5f": lambda: atlas_programs(DATA / "fig5f"),
+    }
     for panel in dict.fromkeys(args.panel or panel_names):
         if panel in plotters:
             fig = plotters[panel]()
