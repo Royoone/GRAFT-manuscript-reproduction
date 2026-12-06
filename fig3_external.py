@@ -56,8 +56,8 @@ def external_performance(data_dir):
 
         for y, (method, color) in enumerate(METHODS.items()):
             mean, sd = scores.loc[method]
-            ax.errorbar(mean, y, xerr=sd, color=color, fmt="o", markersize=3.8,
-                        markeredgewidth=0, linewidth=.8, capsize=2, capthick=.75)
+            ax.errorbar(mean, y, xerr=sd, color=color, fmt="o", markersize=3.5,
+                        linewidth=.8, capsize=2, capthick=.75)
             if method in ("GRAFT", "Source mean"):
                 ax.annotate(f"{mean:.2f}", (mean, y), xytext=(0, 4),
                             textcoords="offset points", ha="center", fontsize=6.3, color=color)
